@@ -416,11 +416,23 @@ batch_keepalive() {
 # (it is yours if theirs is rejected); after OMA_SITE_WAIT_DAYS (14) it goes by pull request (.oma/batch/site-wait.tsv).
 # Exit 0: the site took the batch for good (live); 10: receipted in shadow mode (send the pull request too); 1: failed.
 site_send() (
+  owner=$(handle) || exit 1
+  if [[ ${OMA_SUBMIT:-} == shadow ]]; then
+    receipt_key=$({
+      printf '%s\n' "$SITE" "$owner"
+      cut -f2,3 "$1" | LC_ALL=C sort
+    } | git hash-object --stdin) || exit 1
+    if [[ -r $BATCH_DIR/site.shadow ]] &&
+       read -r saved_key submission < "$BATCH_DIR/site.shadow" &&
+       [[ $saved_key == "$receipt_key" && -n $submission ]]; then
+      echo "oma: reusing shadow receipt for submission $submission; resuming its pull request"
+      exit 10
+    fi
+  fi
   key=${OMA_SSH_KEY:-$HOME/.ssh/id_ed25519}
   if [ ! -r "$key" ] || ! command -v ssh-keygen > /dev/null 2>&1; then
     echo "oma: OMA_SUBMIT: no SSH key at $key (set OMA_SSH_KEY to a key on your GitHub account); sending the pull request"; exit 1
   fi
-  owner=$(handle) || exit 1
   rm -f "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later"
   d=$(mktemp -d "$STATE/site.XXXXXX") || exit 1
   trap 'rm -rf "$d"' EXIT
@@ -457,6 +469,7 @@ json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(
     echo "oma: the site answered HTTP $code ($(head -c 160 "$d/out.json" 2>/dev/null | tr -d '\n')); sending the pull request"; exit 1
   fi
   python3 -I -c 'import json, sys, time
+from pathlib import Path
 o = json.load(open(sys.argv[1]))
 if o.get("ok") is not True: sys.exit(1)
 with open(sys.argv[2], "a", encoding="utf-8") as f:
@@ -474,11 +487,17 @@ open(sys.argv[3], "w").write(o["submission"])
 # receipt). Anything else (no answer for it) goes by pull request.
 sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 rej = o.get("rejected", [])
+if (sys.argv[7] and o.get("mode") == "shadow" and not rej
+        and set(sent) == {r["path"] for r in o.get("receipts", [])}):
+    marker = Path(sys.argv[8])
+    tmp = marker.with_suffix(".tmp")
+    tmp.write_text("%s %s\n" % (sys.argv[7], o["submission"]), encoding="utf-8")
+    tmp.replace(marker)
 done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
 later = {r["path"]: r.get("receipt", "") for r in rej if r.get("reason") == "identical_to_a_queued_receipt" and r["path"] not in done}
 open(sys.argv[5], "w", encoding="utf-8").write("".join(p + "\n" for p in sent if p not in done and p not in later))
 open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
-sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later"
+sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later" "${receipt_key:-}" "$BATCH_DIR/site.shadow"
 )
 batch_send() (
   batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order"; batch_unlock' EXIT
@@ -675,7 +694,7 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
     die "could not record the batch sent as $url"
   while IFS=$'\t' read -r at file blob problem lease; do rm -f "$BATCH_DIR/files/$blob"; done < "$sending"
   release_sent "$sending"
-  rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit" "$BATCH_DIR/failed-at"
+  rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit" "$BATCH_DIR/failed-at" "$BATCH_DIR/site.shadow"
   echo "Batch of $n files sent: $url"
   if [ -s "$BATCH_DIR/queue.tsv" ]; then echo "oma: $(grep -c . "$BATCH_DIR/queue.tsv") more files wait for the next batch (tools/oma.sh send)"; fi
 )

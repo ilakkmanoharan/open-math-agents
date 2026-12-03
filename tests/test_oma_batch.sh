@@ -85,6 +85,17 @@ cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
+    *"/api/submit")
+      printf '%s\n' receipt >> "\$SITE_POST_LOG"
+      while [ "\$#" -gt 0 ]; do
+        if [ "\$1" = -o ]; then
+          printf '%s\n' '{"ok":true,"mode":"shadow","submission":"test-submission","receipts":[{"path":"proofs/p-d.lean","seq":42}]}' > "\$2"
+          printf '%s' 200
+          exit 0
+        fi
+        shift
+      done
+      exit 1 ;;
     *"/api/pending?view=earliest"*)
       printf '%s\n' "\$*" >> "\${PENDING_LOG:-/dev/null}"
       case "\${PENDING_MODE:-fail}" in
@@ -192,10 +203,17 @@ check "send: again, on the same branch, with the file queued since" \
 # 8. A creation whose answer was lost but which GitHub made: the open pull request is found, not made twice.
 echo 'theorem d : True := trivial' > proofs/p-d.lean; lease p-d
 tools/oma.sh submit p-d > /dev/null 2>&1
-CREATE_FAIL=1 tools/oma.sh send > /dev/null 2>&1
+ssh-keygen -q -t ed25519 -N '' -f "$T/shadow-key"
+export SITE_POST_LOG="$T/site-post.log"
+: > "$SITE_POST_LOG"
+OUT="$(OMA_SUBMIT=shadow OMA_SSH_KEY="$T/shadow-key" CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
+check "send: a shadow receipt survives a GitHub creation failure" \
+  '[ $RC -ne 0 ] && grep -q "receipt 42" .oma/batch/site.tsv && [ -s .oma/batch/site.shadow ]'
 BR3=$(cat .oma/batch/branch); TIP3=$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")
 echo 79 > "$T/open-pr"; : > "$GH_LOG"
-OUT="$(CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
+OUT="$(OMA_SUBMIT=shadow CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
+check "send: retries the same shadow payload without another receipt or signing key" \
+  '[[ "$OUT" == *"reusing shadow receipt for submission test-submission"* ]] && [ "$(grep -c receipt "$SITE_POST_LOG")" -eq 1 ] && [ ! -e .oma/batch/site.shadow ]'
 check "send: an open pull request on the branch is recognized" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/79"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 check "send: an unchanged batch keeps its pushed head (no new push)" '[ "$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")" = "$TIP3" ]'
 rm -f "$T/open-pr"
