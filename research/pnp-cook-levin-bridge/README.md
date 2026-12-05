@@ -14,9 +14,23 @@ machine adapters and a polynomial-time decider for the concrete encoded
 `ThreeSAT` language. One adapter transports the pinned NP verifiers into
 the tableau model without changing the language, including the witness
 bound. The other converts Tan’s dense tableau output to width-three
-clauses with a polynomial-time machine. Both adapters remain open.
+clauses with a polynomial-time machine. Both end-to-end adapters remain open.
 `negTargetFromCNF` also checks the literal negation of the target with
 explicit NP-hardness, width-reduction and decider hypotheses.
 
 This is a research update for the existing fork draft. The equality route
 remains conditional.
+
+
+## Verifier transport progress
+
+Lean checked the three-stack tagged-pair recoder with a transition bound of
+`4 * n + 2` for `n` tagged input symbols, and its composition with the
+pinned verifier machine. It also verified that enforcing the original
+witness bound preserves the language under the tableau power cap, including
+a separate empty-input case. The unary Horner counter program and standalone
+unary length comparator have verified polynomial transition bounds.
+
+The remaining input-side obligation is to wire the length extraction,
+polynomial evaluation, comparison and dispatch into one guarded verifier
+machine and bound that combined run.
