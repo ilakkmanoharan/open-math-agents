@@ -270,3 +270,14 @@ connected, and the residual has no empty clause or unit clause.
 This rules out counting all branch histories as distinct keys from
 root asymmetry alone. An all-policy exponential lower bound remains
 open for this analysis.
+
+`SatTseitinGirth.lean` proves that two assignments to the same fixed
+edges give identical labelled residual charges exactly when their
+disagreement has even degree at each vertex. It checks that a fixed
+k-edge set below the minimum nonempty even-support size has exactly
+2^k labelled charge vectors, and that closed walks have zero boundary.
+In the fixed 32-vertex cubic fixture, the two constant histories on a
+six-cycle produce identical CNFs after unit propagation. The independent
+script `girth_fixture.py` (NetworkX 3.2+ and NumPy) checks girth six,
+root asymmetry and connectedness of the surviving residual.
+These results leave the adaptive renaming-cache lower bound open.
