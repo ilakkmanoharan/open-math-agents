@@ -31,6 +31,14 @@ witness bound preserves the language under the tableau power cap, including
 a separate empty-input case. The unary Horner counter program and standalone
 unary length comparator have verified polynomial transition bounds.
 
-The remaining input-side obligation is to wire the length extraction,
-polynomial evaluation, comparison and dispatch into one guarded verifier
-machine and bound that combined run.
+The integrated `TaggedWitnessGate.dispatchWithinPolynomial` now checks
+length extraction, polynomial evaluation, length comparison and dispatch
+as a single finite TM2 prefix. Its bound is polynomial in the actual
+tagged input length. An overlong witness goes to the rejection
+continuation, and the exact recoded input remains on a reversed buffer.
+
+The checked reject handler halts in one more transition with scratch
+data present. The remaining input-side work
+is to implement canonical rejection, transfer the buffered bits into the
+original verifier on acceptance, and prove halting and the total bound,
+including the empty-input convention.
