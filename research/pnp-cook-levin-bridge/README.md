@@ -14,7 +14,7 @@ machine adapters and a polynomial-time decider for the concrete encoded
 `ThreeSAT` language. One adapter transports the pinned NP verifiers into
 the tableau model without changing the language, including the witness
 bound. The other converts Tan’s dense tableau output to width-three
-clauses with a polynomial-time machine. Both end-to-end adapters remain open.
+clauses with a polynomial-time machine. The verifier adapter is now discharged by the result below.
 `negTargetFromCNF` also checks the literal negation of the target with
 explicit NP-hardness, width-reduction and decider hypotheses.
 
@@ -37,8 +37,16 @@ as a single finite TM2 prefix. Its bound is polynomial in the actual
 tagged input length. An overlong witness goes to the rejection
 continuation, and the exact recoded input remains on a reversed buffer.
 
-The checked reject handler halts in one more transition with scratch
-data present. The remaining input-side work
-is to implement canonical rejection, transfer the buffered bits into the
-original verifier on acceptance, and prove halting and the total bound,
-including the empty-input convention.
+### End-to-end verifier transport
+
+`CommandVerifier.verifierTransport` now discharges the verifier adapter
+in the pinned Lean model. The composed TM2 machine clears scratch and
+returns canonical false on an overlong witness before the original verifier
+runs. In-bound nonempty pairs reach the original verifier with the exact
+recoded payload. For empty input, the compiled language bit is used only
+with the empty witness.
+
+Lean 4.33.1 checked `equalityFromGuardedTableau` using that transport.
+The remaining Cook–Levin adaptation is the polynomial-time dense-to-3-SAT
+output conversion. The equality theorem also assumes a polynomial-time
+3-SAT decider.
