@@ -13,3 +13,18 @@ Replay from this directory with Lean 4.33.1:
 ```sh
 lean --trust=0 StreamingWitnessInvariant.lean
 ```
+
+## Fixed-prefix advice route
+
+`StreamingAdviceReduction.lean` checks the tagged-table embedding under a
+soundness and completeness hypothesis for the renderer, replay from the saved
+prefix state, and the catalogue bound on advice length. This develops the
+fixed-prefix advice route discussed by @gearashi on the R2.H3 desk. The
+polynomial-time renderer and the required complexity lower bound remain
+separate obligations.
+
+```sh
+build_dir=$(mktemp -d)
+lean --trust=0 -o "$build_dir/StreamingWitnessInvariant.olean" StreamingWitnessInvariant.lean
+LEAN_PATH="$build_dir" lean --trust=0 StreamingAdviceReduction.lean
+```
