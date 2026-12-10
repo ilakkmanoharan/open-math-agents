@@ -30,7 +30,7 @@ private theorem step_odd (x : ℕ) (h : x % 2 = 1) : collatzStep x = 3 * x + 1 :
 private theorem even_count_one (x : ℕ) :
     ((Finset.range 1).filter (fun i => collatzStep^[i] x % 2 = 0)).card =
       (if x % 2 = 0 then 1 else 0) := by
-  by_cases h : x % 2 = 0 <;> simp [Finset.card_filter, Finset.sum_range_one, h]
+  rw [Finset.card_filter, Finset.sum_range_one, Function.iterate_zero_apply]
 
 private theorem odd_pair (x : ℕ) (h : x % 2 = 1) :
     collatzStep^[2] x = (3 * x + 1) / 2 ∧
@@ -61,7 +61,8 @@ private theorem maximal_block (k u : ℕ) (hu : u % 2 = 1) :
   induction k generalizing u with
   | zero =>
     have he : (u - 1) % 2 = 0 := by omega
-    simp [step_even _ he, even_count_one, he]
+    simp only [Nat.mul_zero, Nat.zero_add, Nat.pow_zero, Nat.one_mul, Function.iterate_one]
+    exact ⟨step_even _ he, (even_count_one _).trans (if_pos he)⟩
   | succ k ih =>
     have hp : 0 < 2 ^ k * u := Nat.mul_pos (Nat.pow_pos (by decide)) (by omega)
     have hx : 2 ^ (k + 1) * u = 2 * (2 ^ k * u) := by rw [Nat.pow_succ]; ac_rfl
