@@ -30,7 +30,7 @@ private theorem step_odd (x : ℕ) (h : x % 2 = 1) : collatzStep x = 3 * x + 1 :
 private theorem even_count_one (x : ℕ) :
     ((Finset.range 1).filter (fun i => collatzStep^[i] x % 2 = 0)).card =
       (if x % 2 = 0 then 1 else 0) := by
-  by_cases h : x % 2 = 0 <;> simp [Finset.card_filter, Finset.sum_range_succ, h]
+  by_cases h : x % 2 = 0 <;> simp [Finset.card_filter, Finset.sum_range_one, h]
 
 private theorem odd_pair (x : ℕ) (h : x % 2 = 1) :
     collatzStep^[2] x = (3 * x + 1) / 2 ∧
