@@ -114,16 +114,16 @@ theorem exactCrossing (q L E u v : Nat)
 
 -- An odd affine coefficient permits lifting a zero residue one bit at a time.
 theorem affineZero (a b k : Nat) (ha : a % 2 = 1) :
-    ∃ t v : Nat, a * t + b = 2 ^ k * v := by
+    ∃ t v : Nat, t < 2 ^ k ∧ a * t + b = 2 ^ k * v := by
   induction k generalizing b with
-  | zero => exact ⟨0, b, by simp⟩
+  | zero => exact ⟨0, b, by simp, by simp⟩
   | succ k ih =>
     let e := b % 2
     have he : e = 0 ∨ e = 1 := by dsimp [e]; omega
     have hpar : (a * e + b) % 2 = 0 := by
       rcases he with h | h <;> simp [h] <;> omega
-    obtain ⟨t, v, hv⟩ := ih ((a * e + b) / 2)
-    refine ⟨2 * t + e, v, ?_⟩
+    obtain ⟨t, v, hlt, hv⟩ := ih ((a * e + b) / 2)
+    refine ⟨2 * t + e, v, by rw [Nat.pow_succ]; omega, ?_⟩
     rw [Nat.mul_add, show a * (2 * t) = 2 * (a * t) by ac_rfl,
       Nat.pow_succ, show (2 ^ k * 2) * v = 2 * (2 ^ k * v) by ac_rfl]
     omega
@@ -150,7 +150,7 @@ theorem delayedWitness (L B : Nat) :
     have : A * 1 ≤ A * (138 + 19683 * (3 * B)) :=
       Nat.mul_le_mul_left A (by omega)
     omega
-  obtain ⟨t, v, ht⟩ := affineZero a b (L + E) ham
+  obtain ⟨t, v, _, ht⟩ := affineZero a b (L + E) ham
   let q := 3 * B + 3 * t
   have hmul : A * (138 + 19683 * q) = P * (2 ^ E * v + 1) := by
     have hleft : A * (138 + 19683 * q) = a * t + (b + P) := by
@@ -194,9 +194,10 @@ theorem delayedWitness (L B : Nat) :
 -- After k shortcuts, fixing s modulo 2^k leaves an affine tail of odd slope.
 theorem affineTail (k a b : Nat) (ha : a % 2 = 1) :
     ∃ m c d : Nat, m ≤ 2 * k ∧ c % 2 = 1 ∧
-      ∀ s : Nat, iterate m (b + a * (2 ^ k * s)) = d + c * s := by
+      ∀ s : Nat, iterate m (b + a * (2 ^ k * s)) = d + c * s ∧
+        evenCount m (b + a * (2 ^ k * s)) = k := by
   induction k generalizing a b with
-  | zero => exact ⟨0, a, b, by omega, ha, by simp [iterate]⟩
+  | zero => exact ⟨0, a, b, by omega, ha, by simp [iterate, evenCount]⟩
   | succ k ih =>
     have hscale (s : Nat) : b + a * (2 ^ (k + 1) * s) = b + 2 * (a * (2 ^ k * s)) := by
       rw [Nat.pow_succ]
@@ -204,39 +205,37 @@ theorem affineTail (k a b : Nat) (ha : a % 2 = 1) :
     by_cases hb : b % 2 = 0
     · obtain ⟨m, c, d, hm, hc, hd⟩ := ih a (b / 2) ha
       refine ⟨1 + m, c, d, by omega, hc, fun s => ?_⟩
-      rw [iterate_add, hscale]
+      rw [iterate_add, evenCount_add, hscale]
+      have he : (b + 2 * (a * (2 ^ k * s))) % 2 = 0 := by omega
       have hs : iterate 1 (b + 2 * (a * (2 ^ k * s))) = b / 2 + a * (2 ^ k * s) := by
-        have he : (b + 2 * (a * (2 ^ k * s))) % 2 = 0 := by omega
         simp [iterate, ordinary, he] <;> omega
-      rw [hs, hd]
+      rw [hs, (hd s).1, (hd s).2]
+      simp [evenCount, iterate, he, Nat.add_comm]
     · have h3a : (3 * a) % 2 = 1 := by omega
       obtain ⟨m, c, d, hm, hc, hd⟩ := ih (3 * a) ((3 * b + 1) / 2) h3a
       refine ⟨2 + m, c, d, by omega, hc, fun s => ?_⟩
-      rw [iterate_add, hscale]
+      rw [iterate_add, evenCount_add, hscale]
       let x := b + 2 * (a * (2 ^ k * s))
-      change iterate m (iterate 2 x) = _
+      change iterate m (iterate 2 x) = _ ∧ evenCount 2 x + evenCount m (iterate 2 x) = _
       have hx : x % 2 = 1 := by dsimp [x]; omega
       have hs : iterate 2 x = (3 * b + 1) / 2 + (3 * a) * (2 ^ k * s) := by
         have hp := (oddPair x hx).1
         dsimp [x] at hp ⊢
         rw [Nat.mul_assoc 3 a]
         omega
-      rw [hs, hd]
+      rw [hs, (hd s).1, (hd s).2, (oddPair x hx).2]
+      simp [Nat.add_comm]
 
--- Preserve a chosen q modulo both 3 and 2^k while constructing a witness.
-theorem witnessesInEveryDyadicClass (q₀ k B : Nat) :
-    ∃ q ≥ B, (∃ s : Nat, q = q₀ + 3 * 2 ^ k * s) ∧
-      ∃ m : Nat, 27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * q) := by
+-- Return a bounded lift index and a time bound in the preserved residue class.
+theorem boundedDyadicWitness (q₀ k B : Nat) :
+    let E := (39 + 10 * k + 16) / 17
+    ∃ s m : Nat, B ≤ s ∧ s < B + 2 ^ E ∧ m ≤ 19 + 2 * k + E ∧
+      27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * (q₀ + 3 * 2 ^ k * s)) := by
+  let E := (39 + 10 * k + 16) / 17
   obtain ⟨m, c, d, _, hc, hd⟩ := affineTail k (19683 * 3) (137 + 19683 * q₀) (by decide)
-  let e := 27 * (19 + m) + 10
-  obtain ⟨t, v, hv⟩ := affineZero c (d + c * B) e hc
+  obtain ⟨t, v, hlt, hv⟩ := affineZero c (d + c * B) E hc
   let s := B + t
   let q := q₀ + 3 * 2 ^ k * s
-  have hscale : 0 < 3 * 2 ^ k := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
-  have hq : B ≤ q := by
-    dsimp [q, s]
-    have : 1 * (B + t) ≤ (3 * 2 ^ k) * (B + t) := Nat.mul_le_mul_right _ hscale
-    omega
   have hy : 41 + 6144 * q = 2048 * (3 * q) + 41 := by omega
   have hx : iterate 19 (41 + 6144 * q) = 137 + 19683 * q := by
     rw [hy, state19]
@@ -245,15 +244,84 @@ theorem witnessesInEveryDyadicClass (q₀ k B : Nat) :
     dsimp [q]
     rw [Nat.mul_add, Nat.mul_assoc 3 (2 ^ k) s, ← Nat.mul_assoc 19683 3 (2 ^ k * s),
       Nat.add_assoc]
-  have htail : iterate (19 + m) (41 + 6144 * q) = 2 ^ e * v := by
-    rw [iterate_add, hx, harg, hd, ← hv]
+  have htail : iterate (19 + m) (41 + 6144 * q) = 2 ^ E * v := by
+    rw [iterate_add, hx, harg, (hd s).1, ← hv]
     dsimp [s]
     rw [Nat.mul_add]
     ac_rfl
-  refine ⟨q, hq, ⟨s, rfl⟩, (19 + m) + e, ?_⟩
-  rw [evenCount_add, htail, (evenRun e v).2]
-  dsimp [e]
+  have hcount : evenCount (19 + m) (41 + 6144 * q) = 11 + k := by
+    rw [evenCount_add, hx, harg, (hd s).2, hy, count19]
+  refine ⟨s, (19 + m) + E, by dsimp [s]; omega, ?_, by omega, ?_⟩
+  · change B + t < B + 2 ^ E
+    omega
+  · change _ ≤ 44 * evenCount ((19 + m) + E) (41 + 6144 * q)
+    rw [evenCount_add, htail, (evenRun E v).2, hcount]
+    dsimp [E]
+    omega
+
+theorem witnessesInEveryDyadicClass (q₀ k B : Nat) :
+    ∃ q ≥ B, (∃ s : Nat, q = q₀ + 3 * 2 ^ k * s) ∧
+      ∃ m : Nat, 27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * q) := by
+  obtain ⟨s, m, hs, _, _, hm⟩ := boundedDyadicWitness q₀ k B
+  let q := q₀ + 3 * 2 ^ k * s
+  have hscale : 1 ≤ 3 * 2 ^ k := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
+  have hs' := Nat.mul_le_mul_right s hscale
+  refine ⟨q, by dsimp [q]; omega, ⟨s, rfl⟩, m, hm⟩
+
+theorem tailWitnessIff (q : Nat) :
+    (∃ m : Nat, 27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * q)) ↔
+    (∃ m : Nat, 27 * m + 39 ≤ 44 * evenCount m (137 + 19683 * q)) := by
+  have hy : 41 + 6144 * q = 2048 * (3 * q) + 41 := by omega
+  have hx : iterate 19 (41 + 6144 * q) = 137 + 19683 * q := by
+    rw [hy, state19]
+    omega
+  have hc : evenCount 19 (41 + 6144 * q) = 11 := by rw [hy, count19]
+  constructor
+  · rintro ⟨t, ht⟩
+    have h19 : 19 ≤ t := by
+      by_cases h : 19 ≤ t
+      · exact h
+      · rw [hy] at ht
+        have hp := allEarlyDeficitsPositive (3 * q) t (by omega)
+        omega
+    let m := t - 19
+    rw [show t = 19 + m by dsimp [m]; omega, evenCount_add, hc, hx] at ht
+    exact ⟨m, by omega⟩
+  · rintro ⟨m, hm⟩
+    refine ⟨19 + m, ?_⟩
+    rw [evenCount_add, hc, hx]
+    omega
+
+theorem witnessFromActualHalvings (q m e v : Nat)
+    (hstate : iterate m (137 + 19683 * q) = 2 ^ e * v)
+    (hbudget : 27 * m + 39 ≤ 44 * evenCount m (137 + 19683 * q) + 17 * e) :
+    ∃ t : Nat, 27 * t + 10 ≤ 44 * evenCount t (41 + 6144 * q) := by
+  apply (tailWitnessIff q).mpr
+  refine ⟨m + e, ?_⟩
+  rw [evenCount_add, hstate, (evenRun e v).2]
   omega
+
+-- The prefix shared by a bounded lift does not transfer its witness to the seed.
+theorem witnessDoesNotTransfer (k H : Nat) :
+    let E := (39 + 10 * k + 16) / 17
+    let W := 19 + 2 * k + E
+    ∃ q s m : Nat, 8 ≤ q ∧ q % 3 = 0 ∧ 0 < s ∧ s < 2 ^ E ∧ m ≤ W ∧
+      (∀ t ≤ max H W, 44 * evenCount t (41 + 6144 * q) < 27 * t + 10) ∧
+      27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * (q + 3 * 2 ^ k * s)) := by
+  let E := (39 + 10 * k + 16) / 17
+  let W := 19 + 2 * k + E
+  let L := max H W
+  obtain ⟨q, hq, hq3, _, hlate⟩ := delayedWitness L 8
+  obtain ⟨s, m, _, hs, hm, hwitness⟩ := boundedDyadicWitness q k 0
+  have hsafe : ∀ t ≤ L, 44 * evenCount t (41 + 6144 * q) < 27 * t + 10 :=
+    fun t ht => hlate t (by omega)
+  have hspos : 0 < s := by
+    by_cases h : s = 0
+    · simp only [h, Nat.mul_zero, Nat.add_zero] at hwitness
+      have hp := hsafe m (Nat.le_trans hm (Nat.le_max_right _ _))
+      omega
+    · omega
+  exact ⟨q, s, m, hq, hq3, hspos, by simpa using hs, hm, hsafe, hwitness⟩
 
 theorem shiftedSeed (q : Nat) :
     (3 * (27 + 4096 * q) + 1) / 2 = 41 + 6144 * q := by omega
@@ -267,8 +335,53 @@ example : firstCrossing ((3 * 3068731419 + 1) / 2) 48 := by
 example : 27 * 24 + 10 ≤ 44 * evenCount 24 ((3 * 36891 + 1) / 2) := by
   decide
 
+def shortcut (x : Nat) : Nat :=
+  if x % 2 = 0 then x / 2 else (3 * x + 1) / 2
+
+def shortcutIterate : Nat → Nat → Nat
+  | 0, x => x
+  | k + 1, x => shortcut (shortcutIterate k x)
+
+-- Even a known successful seed can miss the uniform halving criterion at every depth.
+theorem exampleNeverMeetsUniformHalving (k : Nat) :
+    shortcutIterate k (137 + 19683 * 9) % 2 ^ ((39 + 10 * k + 16) / 17) ≠ 0 := by
+  by_cases hk : k < 51
+  · have hfinite :
+        (List.range 51).all (fun j =>
+          decide (shortcutIterate j (137 + 19683 * 9) % 2 ^ ((39 + 10 * j + 16) / 17) ≠ 0))
+          = true := by
+      decide
+    exact of_decide_eq_true (List.all_eq_true.mp hfinite k (List.mem_range.mpr hk))
+  · have hcycle (j : Nat) :
+        shortcutIterate (51 + j) (137 + 19683 * 9) = 1 ∨
+          shortcutIterate (51 + j) (137 + 19683 * 9) = 2 := by
+      induction j with
+      | zero => exact Or.inl (by decide)
+      | succ j ih =>
+        rw [Nat.add_succ, shortcutIterate]
+        rcases ih with h | h <;> rw [h]
+        · exact Or.inr (by decide)
+        · exact Or.inl (by decide)
+    have hs := hcycle (k - 51)
+    rw [show 51 + (k - 51) = k by omega] at hs
+    have hpow : 8 ≤ 2 ^ ((39 + 10 * k + 16) / 17) :=
+      Nat.pow_le_pow_right (show 0 < (2 : Nat) by decide)
+        (show 3 ≤ (39 + 10 * k + 16) / 17 by omega)
+    have hmod (z : Nat) (hz : z ≤ 2) :
+        z % 2 ^ ((39 + 10 * k + 16) / 17) = z := Nat.mod_eq_of_lt (by omega)
+    rcases hs with h | h
+    · rw [h, hmod 1 (by decide)]
+      decide
+    · rw [h, hmod 2 (by decide)]
+      decide
+
 #print axioms exactCrossing
 #print axioms delayedWitness
 #print axioms witnessesInEveryDyadicClass
+#print axioms boundedDyadicWitness
+#print axioms tailWitnessIff
+#print axioms witnessFromActualHalvings
+#print axioms witnessDoesNotTransfer
+#print axioms exampleNeverMeetsUniformHalving
 
 end CollatzFrontierDelay

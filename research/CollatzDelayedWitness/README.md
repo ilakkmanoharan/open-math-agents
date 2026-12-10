@@ -24,11 +24,17 @@ Write $138+19683q=2^L u$. The congruence makes $3^L u-1$ a multiple of $2^E$. Th
 
 Fix any $q_0,k$ and restrict to $q=q_0+3\cdot2^k s$. This preserves both chosen residues. At step 19 the state has the form $b+a2^k s$ with $a$ odd. After $k$ shortcut steps, every $s$ follows the same branches and the state is $d+cs$ with $c$ odd. An even shortcut divides the coefficient by 2, and an odd shortcut first multiplies it by 3. The ordinary length $m$ of this segment is at most $2k$.
 
-Choose $s$ so that the tail state is divisible by $2^{27(19+m)+10}$. Because $c$ is odd, successive binary lifts produce such $s$ beyond every lower bound. This forces enough halving steps to cross zero even under the upper bound $27(19+m)+10$ on the preceding deficit. Thus every dyadic subclass of either eligible ternary residue contains arbitrarily large witnesses.
+Each shortcut includes exactly one ordinary even step. The deficit after $k$ shortcuts is therefore $39+27m-44k$, at most $39+10k$. Let $E_k$ be the ceiling of $(39+10k)/17$ and $W_k=19+2k+E_k$. To force a crossing by ordinary step $W_k$, solve the single congruence $d+cs=0$ modulo $2^{E_k}$. Successive binary lifts find one solution among any $2^{E_k}$ consecutive lift indices. Thus every dyadic subclass of either eligible ternary residue contains arbitrarily large witnesses, with explicit search and time bounds.
 
 For a concrete seed outside the single-run certificate, take $q=9$ and $n=36{,}891$. The state at step 19 is $177{,}284$, whose first two halvings leave the deficit at 5. An odd shortcut pair and one further halving give a crossing at step 24. Lean checks the witness inequality directly.
 
-The remaining hypothesis asks for a crossing for each individual eligible $q$. Density in the binary residue topology supplies witnesses in every finite cylinder and leaves individual seeds unresolved.
+## What transfers to the fixed seed
+
+For each fixed $q$, the original witness inequality is equivalent to the existence of a tail prefix with $27m+39$ at most 44 times its even-step count, starting at $137+19683q$. The fixed 19-step prefix proves both implications. In particular, the affine-lifting argument works at the original seed through this mechanism if the *actual* tail has enough consecutive halvings to pay off the accumulated deficit. Solving a residue equation in $s$ can instead select a different seed.
+
+The distinction holds at every depth. Given any $k$ and cutoff $H$, Lean constructs an eligible $q$ with no crossing through the larger of $H$ and $W_k$, and a strictly larger cofactor of the form $q+3\cdot 2^k s$ that crosses by $W_k$, with $0<s<2^{E_k}$. The two cofactors have the same residues modulo $3$ and $2^k$. They share the first $k$ shortcut decisions after the common 19-step prefix. This proves that adding an arbitrary finite number of matching parity coordinates cannot transfer the early certificate to the fixed seed. Both seeds in the constructed pair eventually cross. The universal claim on individual eligible cofactors remains open.
+
+The sufficient uniform halving condition itself fails as a universal pointwise strategy. For $q=9$, the actual state after $k$ shortcuts from $177{,}284$ is never divisible by $2^{E_k}$. Lean checks the finite prefix and proves the remaining case using the shortcut cycle $1,2$. Yet this seed has the step-24 witness. The theorem uses the uniform budget $39+10k$. The separate fixed-seed certificate can use the smaller deficit calculated from the actual ordinary parity counts.
 
 ## Lean verification
 
