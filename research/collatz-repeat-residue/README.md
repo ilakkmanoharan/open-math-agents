@@ -65,3 +65,20 @@ Reproduced in GitHub Codespaces using Lean 4.33.1 with Mathlib, with `-DautoImpl
 A focused Codespaces check composed this theorem with the exact Lean file from [PR #248096](https://github.com/lefttosolve2/open-math-agents/pull/248096). Under the matching parent statement and ordinary Collatz definition, Lean verified the implication to that PR's full residue-27 hypothesis and then, with its other-residue hypothesis, to the parent parity-count leaf. Both bridge declarations reported the same three axiom dependencies. The focused check used a local copy of the parent declaration. The upstream checker verdict is separate.
 
 This is a sufficient subreduction of H2. PR #248096 is pending, so H2 is not a registered child target yet. The density condition is stronger than a single crossing, and this result supplies the implication rather than a proof of the condition.
+
+### Density slack is equivalent to reaching 1
+
+[CollatzTailDensityCutoff.lean](CollatzTailDensityCutoff.lean) proves `densitySlack_iff_hits_one`: for every positive natural seed, the integer rational-slack premise is equivalent to the existence of a shortcut iterate equal to 1. This applies to each positive odd residual state in the residue-27 hypothesis of [PR #248096](https://github.com/lefttosolve2/open-math-agents/pull/248096).
+
+For the forward direction, while the prefix stays at or above 256, an even shortcut multiplies by 1/2 and an odd shortcut multiplies by at most 769/512. The checked comparison 769^17 ≤ 2^27 · 256^17 gives a product bound. Arbitrarily large slack in the score 17t − 27o forces the orbit below 256. Lean checks all 255 positive starts below 256 by kernel computation. For the reverse direction the shortcut cycle 1 → 2 → 1 adds one odd input per two steps, producing the required slack after any finite initial segment.
+
+The example `residue27_q9_densitySlack` applies to n = 36,891. Its residual state is 44,321, with k = 0, e = 2 and deficit 5. Lean verifies that this tail hits 1 after 49 shortcut steps. `small_tail_residual` also gives the residual parity inequality whenever its tail is positive and below 256.
+
+GitHub Codespaces verified the two files with Lean 4.33.1 and strict implicit settings. The product bound, finite convergence table and exact q = 9 example use `propext` and `Quot.sound`. The cutoff theorem, equivalence and small-tail residual theorem also use `Classical.choice`. With the pinned Mathlib environment, run:
+
+```sh
+lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -o CollatzTailDensity.olean CollatzTailDensity.lean
+LEAN_PATH=.${LEAN_PATH:+:$LEAN_PATH} lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false CollatzTailDensityCutoff.lean
+```
+
+On the entire residue-27 residual family, proving the density premise now amounts to proving that every eligible tail reaches 1. That universal claim remains open. The equivalence gives no independent shortcut to proving it.
