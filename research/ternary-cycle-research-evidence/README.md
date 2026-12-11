@@ -26,3 +26,7 @@ This is a supporting research record. The linked PR bodies and pinned files cont
 - [activity/collatz-ternary-expanding-blocks/TernaryPairedCeiling.lean](https://github.com/ilakkmanoharan/LemmaPilot/blob/b880ed807a77435ab81421a4283d806357d8765e/activity/collatz-ternary-expanding-blocks/TernaryPairedCeiling.lean)
 - [activity/collatz-ternary-expanding-blocks/exact-stopping.md](https://github.com/ilakkmanoharan/LemmaPilot/blob/b880ed807a77435ab81421a4283d806357d8765e/activity/collatz-ternary-expanding-blocks/exact-stopping.md)
 - [activity/collatz-ternary-expanding-blocks/paired-ceiling.md](https://github.com/ilakkmanoharan/LemmaPilot/blob/b880ed807a77435ab81421a4283d806357d8765e/activity/collatz-ternary-expanding-blocks/paired-ceiling.md)
+
+## LemmaPilot PR #11
+
+[Verified least-period-seven theorem and reproduction record](https://github.com/ilakkmanoharan/LemmaPilot/pull/11) · [Pinned theorem record](https://github.com/ilakkmanoharan/LemmaPilot/blob/89a6b5cb6ae4cd35862d4a55b6b788396e90f7e1/activity/ternary-seven-cycle-least-period/README.md) · [Pinned Lean proof](https://github.com/ilakkmanoharan/LemmaPilot/blob/b317a9eb7fb5526cb924aac680caa21d61295cce/activity/collatz-ternary-seven-cycle/TernarySevenCycle.lean). Lean 4.33.1 reports propext and Quot.sound for least period and no axioms for the separate trace theorem.
