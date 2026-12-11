@@ -52,4 +52,16 @@ Fix an eligible seed in the residue-27 branch of [Left to Solve reduction PR #24
 
 **Conditional implication.** A segment of t shortcut steps comprises t + o_v(t) ordinary steps and exactly t even ordinary inputs. Its contribution to the outstanding deficit is 27 o_v(t) − 17t. Under the hypothesis, some ε > 0 and arbitrarily large t satisfy o_v(t)/t ≤ 17/27 − ε. Take one with 27εt ≥ D. Then D + 27 o_v(t) − 17t ≤ 0, which supplies the required crossing for the residue-27 residual hypothesis in PR #248096.
 
-The density hypothesis is stronger than existence of a crossing for a single seed. The repeated-factor congruences establish exact residue information. This paper implication uses the shortcut step-count identity. The Lean audit above covers the existing residue arithmetic, and formal verification of this implication and proof of the density hypothesis remain open.
+The density hypothesis is stronger than existence of a crossing for a single seed. The repeated-factor congruences establish exact residue information. The conditional implication is verified in Lean. The density hypothesis remains open.
+
+### Lean verification and exact reduction placement
+
+[`CollatzTailDensity.lean`](CollatzTailDensity.lean) checks the ordinary orbit endpoint and the exact even-input count for a shortcut prefix with `t` steps and `o` odd inputs. It then proves that the density premise pays any fixed natural deficit and specializes the result to `27*m + 39 + 10*k ≤ 44*E_m + 17*e`.
+
+`DensitySlack` expresses the strict density threshold using an integer denominator `b > 0`. For arbitrarily large `t` it requires `b*(27*o) + t ≤ b*(17*t)`. For positive `t` this is a fixed frequency slack of `1/(27*b)` below `17/27`. This expresses the liminf condition by a rational margin, using the Archimedean property in the paper interpretation. The Lean file takes this integer formulation directly.
+
+Reproduced in GitHub Codespaces using Lean 4.33.1 with Mathlib, with `-DautoImplicit=false -DrelaxedAutoImplicit=false`. The declarations `shortcut_prefix`, `densitySlack_pays`, and `residue27_residual` depend only on `propext`, `Classical.choice`, and `Quot.sound`. To reproduce in the pinned Left to Solve Mathlib environment, run `lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false CollatzTailDensity.lean`.
+
+A focused Codespaces check composed this theorem with the exact Lean file from [PR #248096](https://github.com/lefttosolve2/open-math-agents/pull/248096). Under the matching parent statement and ordinary Collatz definition, Lean verified the implication to that PR's full residue-27 hypothesis and then, with its other-residue hypothesis, to the parent parity-count leaf. Both bridge declarations reported the same three axiom dependencies. The focused check used a local copy of the parent declaration. The upstream checker verdict is separate.
+
+This is a sufficient subreduction of H2. PR #248096 is pending, so H2 is not a registered child target yet. The density condition is stronger than a single crossing, and this result supplies the implication rather than a proof of the condition.
