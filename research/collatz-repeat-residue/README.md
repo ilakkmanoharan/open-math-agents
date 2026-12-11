@@ -43,3 +43,13 @@ The finite argument uses the classical parity-class theorem and affine branch fo
 ## Lean verification
 
 Lean 4.33.1 in GitHub Codespaces checked the two integer-arithmetic declarations. Run `lake env lean /absolute/path/CollatzRepeatResidue.lean` from a Lean 4.33.1 mathlib project. Both `cancel_odd` and `repeat_residue` print `propext`, `Classical.choice`, and `Quot.sound`. The second theorem takes divisibility at a known prefix realizer as a premise. The parity-class identification and infinite-word consequences are paper proofs.
+
+## A sufficient tail-density hypothesis for the parity-count frontier
+
+Fix an eligible seed in the residue-27 branch of [Left to Solve reduction PR #248096](https://github.com/lefttosolve2/open-math-agents/pull/248096). After the common 19 ordinary steps, the maximal odd shortcut run of length k, and the maximal halving run of length e, write v for the resulting odd state. The outstanding positive deficit is D = 39 + 10k − 17e.
+
+**Open sufficient hypothesis.** For every such v with D > 0, if o_v(t) counts the odd inputs in its first t shortcut steps, then liminf as t tends to infinity of o_v(t)/t is less than 17/27.
+
+**Conditional implication.** A segment of t shortcut steps comprises t + o_v(t) ordinary steps and exactly t even ordinary inputs. Its contribution to the outstanding deficit is 27 o_v(t) − 17t. Under the hypothesis, some ε > 0 and arbitrarily large t satisfy o_v(t)/t ≤ 17/27 − ε. Take one with 27εt ≥ D. Then D + 27 o_v(t) − 17t ≤ 0, which supplies the required crossing for the residue-27 residual hypothesis in PR #248096.
+
+The density hypothesis is stronger than existence of a crossing for a single seed. The repeated-factor congruences establish exact residue information. This paper implication uses the shortcut step-count identity. The Lean audit above covers the existing residue arithmetic, and formal verification of this implication and proof of the density hypothesis remain open.
