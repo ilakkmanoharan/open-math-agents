@@ -35,6 +35,12 @@ When $E(\mathbb Q)$ is finite, injectivity makes multiplication by 3 surjective.
 
 Lean 4.33.1 in GitHub Codespaces verified `Level32BSD.threeDivisionPolynomial_ne_zero`. Its statement is `∀ x : ℚ, 3 * x ^ 4 - 6 * x ^ 2 - 1 ≠ 0`. The group-law step and the Sha result are separate formalization goals. [Lean source](Level32ThreeDivision.lean) · [Axiom report](AXIOMS.md)
 
+## Formal fixed-curve hypotheses
+
+The Lean sources state the fixed-curve target as `∀ x : E.tateShafarevich, (3 : ℕ) • x = 0 → x = 0`. The Selmer route uses an explicit Kummer obstruction map whose image contains every class killed by 3. If its source is a subsingleton, a preimage of each such class equals zero, so the class equals zero. The arithmetic route uses the explicit hypothesis `¬ 3 ∣ Nat.card E.tateShafarevich`. The cocycle version uses the actual quotient map in continuous cohomology and isolates the local calculation on cocycles killed by 3. The hypotheses appear as theorem parameters. The fixed-curve files are in draft while their Codespaces audit runs. [Selmer and arithmetic Lean proofs](Level32ShaFormalReduction.lean) · [Cocycle lifting proof](Level32ShaCocycleReduction.lean)
+
 ## Registered statement
 
 At the registered Formal Conjectures revision `9097e2f90e66d2f6244209cb1c07f7120d17ec53`, the definition `bsdQuotient` uses the unfinished local Mordell–Weil instance in its regulator. The upstream report found `sorryAx` in the registered theorem's type via this dependency. It documents a tested explicit-instance patch and links a completed formalization of Mordell–Weil. The standalone Sha work uses a separate definition. [Upstream audit and repairs](https://github.com/google-deepmind/formal-conjectures/issues/8549)
+
+The exact-target reduction is in [Left to Solve PR #274551](https://github.com/lefttosolve2/open-math-agents/pull/274551), and the statement dependency repair is in [Formal Conjectures PR #10342](https://github.com/google-deepmind/formal-conjectures/pull/10342).
