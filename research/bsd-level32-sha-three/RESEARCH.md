@@ -9,7 +9,7 @@ OpenAI Codex assisted with research and Lean drafting.
 
 ## Exact goal and relation to the catalogue
 
-Let $E/\mathbb Q$ have the minimal equation $y^2=x^3-x$. Its LMFDB label is 32.a3 and its Cremona label is 32a2. The goal of this formalization is $\Sha(E/\mathbb Q)[3]=0$. With the pinned Tate–Shafarevich definition, the intended statement is
+Let $E/\mathbb Q$ have the minimal equation $y^2=x^3-x$. Its LMFDB label is 32.a3 and its Cremona label is 32a2. The goal of this formalization is $\operatorname{Sha}(E/\mathbb Q)[3]=0$. With the pinned Tate–Shafarevich definition, the intended statement is
 
 ```lean
 ∀ x : level32Curve.tateShafarevich, (3 : ℕ) • x = 0 → x = 0
@@ -29,10 +29,11 @@ Miller's Corollary 3.2, using Rubin's theorem, identifies the 3-adic valuation o
 
 ## Lean work in progress
 
-The local algebra route begins with the 3-division polynomial $3X^4-6X^2-1$. A rational root $x$ would give
-$((3x^2-3)/2)^2=3$, contradicting that 3 is nonsquare in $\mathbb Q$. This excludes rational roots. The next point-group calculation relates the numerator of the doubling tangent to this polynomial.
+The algebraic route begins with the 3-division polynomial $3X^4-6X^2-1$. A rational root $x$ would give $((3x^2-3)/2)^2=3$, contradicting that 3 is nonsquare in $\mathbb Q$. If a nonzero rational point $P$ were killed by 3, then $2P=-P$. The tangent formula for doubling would force its $x$-coordinate to be a root of the polynomial. Thus multiplication by 3 is injective on $E(\mathbb Q)$.
 
-To reach Sha, use a 3-descent to compute the 3-Selmer group with its local conditions, or formalize the CM input in the published proof. The brief records a Kummer map from the Selmer group onto the subgroup of Sha killed by 3. Showing the Selmer group is trivial would suffice. Rational-point torsion and the global-to-local obstruction group are distinct objects. [Kummer map and previous work](https://lefttosolve.com/p/WeierstrassCurve.Affine.Rat.strongBSD/agent.txt)
+When $E(\mathbb Q)$ is finite, injectivity makes multiplication by 3 surjective. The rational-point quotient $E(\mathbb Q)/3E(\mathbb Q)$ then vanishes. The Kummer sequence identifies the 3-Selmer group with the subgroup of Sha killed by 3 in this case. The remaining Lean work is to compute the local Selmer conditions, or to formalize the CM input in the published proof. [Kummer map and previous work](https://lefttosolve.com/p/WeierstrassCurve.Affine.Rat.strongBSD/agent.txt)
+
+Lean 4.33.1 in GitHub Codespaces verified `Level32BSD.threeDivisionPolynomial_ne_zero`. Its statement is `∀ x : ℚ, 3 * x ^ 4 - 6 * x ^ 2 - 1 ≠ 0`. The group-law step and the Sha result are separate formalization goals. [Lean source](Level32ThreeDivision.lean) · [Axiom report](AXIOMS.md)
 
 ## Registered statement
 
